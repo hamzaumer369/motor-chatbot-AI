@@ -1,0 +1,41 @@
+[
+  {
+    "problem": "motor overheating",
+    "causes": [
+      "Insufficient ventilation",
+      "Overloaded motor",
+      "Faulty bearings"
+    ],
+    "solutions": [
+      "Check airflow and clean cooling fins.",
+      "Reduce the load on the motor.",
+      "Inspect and replace damaged bearings."
+    ]
+  },
+  {
+    "problem": "strange noise",
+    "causes": [
+      "Loose components",
+      "Misaligned shaft",
+      "Worn bearings"
+    ],
+    "solutions": [
+      "Tighten mounting hardware.",
+      "Verify shaft alignment.",
+      "Replace worn bearings."
+    ]
+  },
+  {
+    "problem": "motor not starting",
+    "causes": [
+      "Power supply issue",
+      "Defective starter",
+      "Tripped breaker"
+    ],
+    "solutions": [
+      "Check electrical connections and voltage.",
+      "Inspect the starter and replace if needed.",
+      "Reset the breaker and test again."
+    ]
+  }
+]

@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Motor Troubleshooter</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet"/>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-icon">⚙️</div>
+    <div class="header-text">
+      <h1>Motor Diagnostics AI</h1>
+      <p>Electric Motor Troubleshooting Assistant</p>
+    </div>
+    <div class="status-dot" title="Online"></div>
+  </div>
+
+  <!-- Chat Window -->
+  <div class="chat-window" id="chatWindow">
+    <div class="welcome">
+      <div class="logo">MOTO-AI</div>
+      <p>Describe your electric motor problem<br/>and I'll diagnose the cause and solution.</p>
+      <p class="tagline" style="margin-top:10px">Powered by TF-IDF semantic matching</p>
+    </div>
+  </div>
+
+  <!-- Quick Suggestions -->
+  <div class="suggestions" id="suggestions">
+    <button class="suggestion-chip" onclick="useChip(this)">motor overheating</button>
+    <button class="suggestion-chip" onclick="useChip(this)">motor not starting</button>
+    <button class="suggestion-chip" onclick="useChip(this)">strange noise</button>
+  </div>
+
+  <!-- Input Bar -->
+  <div class="input-bar">
+    <input
+      type="text"
+      id="userInput"
+      placeholder="Describe the motor problem..."
+      autocomplete="off"
+    />
+    <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M2 21l21-9L2 3v7l15 2-15 2z"/>
+      </svg>
+    </button>
+  </div>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0d0f14;
+      --panel:      #13161e;
+      --border:     #1f2433;
+      --accent:     #00e5ff;
+      --accent-dim: #00b8cc;
+      --user-bg:    #00e5ff;
+      --user-txt:   #0d0f14;
+      --bot-bg:     #1a1e2e;
+      --bot-border: #00e5ff33;
+      --text:       #c8d0e0;
+      --muted:      #5a637a;
+      --danger:     #ff4d6d;
+      --success:    #00e5b0;
+      --mono:       'Share Tech Mono', monospace;
+      --sans:       'Barlow', sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      overflow: hidden;
+    }
+
+    /* ── Layout ── */
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-width: 780px;
+      margin: 0 auto;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      position: relative;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 24px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 40px,
+        #00e5ff08 40px,
+        #00e5ff08 41px
+      );
+      pointer-events: none;
+    }
+    .header-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      box-shadow: 0 0 16px #00e5ff55;
+    }
+    .header-text h1 {
+      font-family: var(--mono);
+      font-size: 15px;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .header-text p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      margin-left: auto;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+
+    /* ── Chat Window ── */
+    .chat-window {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+    }
+    .chat-window::-webkit-scrollbar { width: 4px; }
+    .chat-window::-webkit-scrollbar-track { background: transparent; }
+    .chat-window::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* ── Welcome message ── */
+    .welcome {
+      text-align: center;
+      padding: 32px 24px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .welcome .logo {
+      font-family: var(--mono);
+      font-size: 28px;
+      color: var(--accent);
+      letter-spacing: 0.15em;
+      margin-bottom: 10px;
+      text-shadow: 0 0 20px #00e5ff66;
+    }
+    .welcome .tagline { font-size: 12px; color: var(--muted); }
+
+    /* ── Message rows ── */
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      animation: fadeUp 0.3s ease forwards;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .msg-row.user  { align-items: flex-end; }
+    .msg-row.bot   { align-items: flex-start; }
+
+    /* ── Bubbles ── */
+    .bubble {
+      max-width: 75%;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.6;
+      position: relative;
+    }
+    .user .bubble {
+      background: var(--user-bg);
+      color: var(--user-txt);
+      border-bottom-right-radius: 4px;
+      font-weight: 500;
+    }
+    .bot .bubble {
+      background: var(--bot-bg);
+      border: 1px solid var(--bot-border);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    /* ── Bot result card ── */
+    .result-card { display: flex; flex-direction: column; gap: 12px; }
+
+    .result-problem {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .result-section label {
+      display: block;
+      font-size: 10px;
+      font-family: var(--mono);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .result-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .result-list li {
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: #ffffff08;
+      border-left: 2px solid var(--accent);
+      color: var(--text);
+    }
+    .result-list.solutions li { border-left-color: var(--success); }
+
+    .confidence-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .confidence-bar span {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .bar-track {
+      flex: 1;
+      height: 4px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+      transition: width 0.8s ease;
+    }
+    .confidence-value {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent) !important;
+    }
+
+    /* ── Not found message ── */
+    .not-found {
+      font-size: 13px;
+      color: var(--danger);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .not-found::before {
+      content: '⚠';
+      font-size: 15px;
+    }
+
+    /* ── Typing indicator ── */
+    .typing-indicator {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 14px 18px;
+      background: var(--bot-bg);
+      border: 1px solid var(--bot-border);
+      border-radius: 16px;
+      border-bottom-left-radius: 4px;
+      width: fit-content;
+    }
+    .typing-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: typing 1.2s ease-in-out infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing {
+      0%, 60%, 100% { opacity: 0.2; transform: translateY(0); }
+      30%           { opacity: 1;   transform: translateY(-4px); }
+    }
+
+    /* ── Timestamp ── */
+    .timestamp {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 4px;
+      font-family: var(--mono);
+      padding: 0 4px;
+    }
+
+    /* ── Input Bar ── */
+    .input-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 20px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .input-bar input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-family: var(--sans);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .input-bar input::placeholder { color: var(--muted); }
+    .input-bar input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px #00e5ff18; }
+
+    .send-btn {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      background: var(--accent);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+      box-shadow: 0 0 12px #00e5ff44;
+    }
+    .send-btn:hover  { background: var(--accent-dim); box-shadow: 0 0 20px #00e5ff66; }
+    .send-btn:active { transform: scale(0.94); }
+    .send-btn:disabled { background: var(--border); box-shadow: none; cursor: not-allowed; }
+    .send-btn svg { width: 18px; height: 18px; fill: var(--bg); }
+
+    /* ── Suggestions ── */
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 0 20px 14px;
+      flex-shrink: 0;
+    }
+    .suggestion-chip {
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: var(--sans);
+      transition: all 0.2s;
+    }
+    .suggestion-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: #00e5ff0a;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-icon">⚙️</div>
+    <div class="header-text">
+      <h1>Motor Diagnostics AI</h1>
+      <p>Electric Motor Troubleshooting Assistant</p>
+    </div>
+    <div class="status-dot" title="Online"></div>
+  </div>
+
+  <!-- Chat Window -->
+  <div class="chat-window" id="chatWindow">
+    <div class="welcome">
+      <div class="logo">MOTO-AI</div>
+      <p>Describe your electric motor problem<br/>and I'll diagnose the cause and solution.</p>
+      <p class="tagline" style="margin-top:10px">Powered by TF-IDF semantic matching</p>
+    </div>
+  </div>
+
+  <!-- Quick Suggestions -->
+  <div class="suggestions" id="suggestions">
+    <button class="suggestion-chip" onclick="useChip(this)">motor overheating</button>
+    <button class="suggestion-chip" onclick="useChip(this)">motor not starting</button>
+    <button class="suggestion-chip" onclick="useChip(this)">strange vibration</button>
+    <button class="suggestion-chip" onclick="useChip(this)">unusual noise</button>
+  </div>
+
+  <!-- Input Bar -->
+  <div class="input-bar">
+    <input
+      type="text"
+      id="userInput"
+      placeholder="Describe the motor problem..."
+      autocomplete="off"
+    />
+    <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M2 21l21-9L2 3v7l15 2-15 2z"/>
+      </svg>
+    </button>
+  </div>
+
+</div>
+
+<script>
+  const chatWindow  = document.getElementById('chatWindow');
+  const userInput   = document.getElementById('userInput');
+  const sendBtn     = document.getElementById('sendBtn');
+  const suggestions = document.getElementById('suggestions');
+
+  // Send on Enter key
+  userInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) sendMessage();
+  });
+
+  // Use a suggestion chip
+  function useChip(btn) {
+    userInput.value = btn.textContent;
+    userInput.focus();
+    sendMessage();
+  }
+
+  // ── Send message ──
+  async function sendMessage() {
+    const text = userInput.value.trim();
+    if (!text) return;
+
+    // Hide suggestions after first use
+    suggestions.style.display = 'none';
+
+    // Show user bubble
+    appendUserBubble(text);
+    userInput.value = '';
+    setLoading(true);
+
+    // Show typing indicator
+    const typingEl = appendTyping();
+
+    try {
+      const response = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      typingEl.remove();
+      appendBotBubble(data);
+
+    } catch (err) {
+      typingEl.remove();
+      appendErrorBubble(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // ── Append user message ──
+  function appendUserBubble(text) {
+    const row = document.createElement('div');
+    row.className = 'msg-row user';
+    row.innerHTML = `
+      <div class="bubble">${escapeHtml(text)}</div>
+      <div class="timestamp">${getTime()}</div>
+    `;
+    chatWindow.appendChild(row);
+    scrollBottom();
+  }
+
+  // ── Append typing indicator ──
+  function appendTyping() {
+    const row = document.createElement('div');
+    row.className = 'msg-row bot';
+    row.innerHTML = `
+      <div class="typing-indicator">
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+      </div>
+    `;
+    chatWindow.appendChild(row);
+    scrollBottom();
+    return row;
+  }
+
+  // ── Append bot response ──
+  function appendBotBubble(data) {
+    const row = document.createElement('div');
+    row.className = 'msg-row bot';
+
+    // "Issue not found" response
+    if (data.response) {
+      row.innerHTML = `
+        <div class="bubble">
+          <div class="not-found">${escapeHtml(data.response)}</div>
+          ${data.confidence !== undefined
+            ? `<div style="margin-top:8px; font-size:11px; color:var(--muted); font-family:var(--mono)">
+                Confidence: ${(data.confidence * 100).toFixed(1)}%
+               </div>`
+            : ''}
+        </div>
+        <div class="timestamp">${getTime()}</div>
+      `;
+    }
+
+    // Matched problem response
+    else if (data.problem) {
+      const causesHtml = (data.causes || [])
+        .map(c => `<li>${escapeHtml(c)}</li>`)
+        .join('');
+      const solutionsHtml = (data.solutions || [])
+        .map(s => `<li>${escapeHtml(s)}</li>`)
+        .join('');
+
+      const pct = Math.round((data.confidence || 0) * 100);
+
+      row.innerHTML = `
+        <div class="bubble" style="max-width:85%">
+          <div class="result-card">
+
+            <div class="result-problem">⚙ ${escapeHtml(data.problem)}</div>
+
+            <div class="result-section">
+              <label>Possible Causes</label>
+              <ul class="result-list causes">${causesHtml}</ul>
+            </div>
+
+            <div class="result-section">
+              <label>Recommended Solutions</label>
+              <ul class="result-list solutions">${solutionsHtml}</ul>
+            </div>
+
+            <div class="confidence-bar">
+              <span>Match</span>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${pct}%"></div>
+              </div>
+              <span class="confidence-value">${pct}%</span>
+            </div>
+
+          </div>
+        </div>
+        <div class="timestamp">${getTime()}</div>
+      `;
+    }
+
+    // Unexpected format fallback
+    else {
+      row.innerHTML = `
+        <div class="bubble">${escapeHtml(JSON.stringify(data))}</div>
+        <div class="timestamp">${getTime()}</div>
+      `;
+    }
+
+    chatWindow.appendChild(row);
+    scrollBottom();
+  }
+
+  // ── Append network/server error ──
+  function appendErrorBubble(message) {
+    const row = document.createElement('div');
+    row.className = 'msg-row bot';
+    row.innerHTML = `
+      <div class="bubble">
+        <div class="not-found">Connection error — ${escapeHtml(message)}</div>
+      </div>
+      <div class="timestamp">${getTime()}</div>
+    `;
+    chatWindow.appendChild(row);
+    scrollBottom();
+  }
+
+  // ── Helpers ──
+  function scrollBottom() {
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+  }
+
+  function setLoading(on) {
+    sendBtn.disabled  = on;
+    userInput.disabled = on;
+  }
+
+  function getTime() {
+    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>
